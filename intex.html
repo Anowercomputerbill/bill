@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বিল ভাউচার - আনোয়ার কম্পিউটার</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bill-width: 5.7in;
+            --bill-height: 8in;
+            --primary-color: #1a237e;
+            --accent-color: #d32f2f;
+            --border-text: "Anower Computer • Anower Computer • Anower Computer • Anower Computer • Anower Computer • Anower Computer • Anower Computer • ";
+        }
+
+        body { font-family: 'Hind Siliguri', sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        
+        .voucher-container { 
+            width: var(--bill-width); 
+            height: var(--bill-height); 
+            margin: auto; 
+            background: #fff; 
+            padding: 30px; 
+            border: 2px solid var(--primary-color); 
+            position: relative; 
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            width: 70%;
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .header { text-align: center; position: relative; z-index: 1; border-bottom: 2px solid var(--primary-color); padding-bottom: 8px; }
+        .brand-area { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .brand-area img { height: 55px; width: auto; }
+        .brand-area h1 { margin: 0; font-size: 32px; color: var(--primary-color); font-weight: 800; }
+
+        .contact-info { 
+            margin-top: 5px; padding: 5px; background: #f0f2ff; border-radius: 8px;
+            border: 1px dashed var(--primary-color); font-size: 11.5px; font-weight: 700; color: #111; line-height: 1.4;
+        }
+        .contact-info span { color: var(--accent-color); }
+
+        .proprietor {
+            background: var(--primary-color); color: #fff; display: inline-block;
+            padding: 2px 18px; border-radius: 50px; font-size: 13px; font-weight: 700; margin: 6px 0;
+        }
+
+        .service-list { font-size: 9.5px; margin: 5px 0; line-height: 1.4; color: #333; font-weight: 600; text-align: center; }
+        .bill-meta { display: flex; justify-content: space-between; margin-top: 12px; font-weight: bold; font-size: 14px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0; position: relative; z-index: 1; }
+        .customer-details { margin: 12px 0; font-size: 14.5px; position: relative; z-index: 1; line-height: 1.6; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; position: relative; z-index: 1; }
+        th, td { border: 1px solid #000; padding: 6px; text-align: center; font-size: 13px; }
+        th { background-color: #eee !important; }
+        .text-left { text-align: left; padding-left: 8px; }
+
+        .calc-area { margin-top: 10px; float: right; width: 210px; position: relative; z-index: 1; }
+        .calc-area div { display: flex; justify-content: space-between; padding: 2px 0; font-size: 14px; font-weight: 700; }
+        
+        .in-words { margin-top: 40px; font-weight: bold; clear: both; font-size: 12px; font-style: italic; border-left: 3px solid var(--primary-color); padding-left: 10px; position: relative; z-index: 1; }
+
+        .footer-sign { 
+            position: absolute;
+            bottom: 25px; 
+            left: 30px;
+            right: 30px;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-end;
+            z-index: 1; 
+        }
+        .sig-box { border-top: 1.5px solid #000; width: 140px; text-align: center; padding-top: 4px; font-weight: bold; font-size: 12px; }
+        
+        #qrcode { padding: 5px; background: #fff; border: 1px solid #eee; }
+        #qrcode img { width: 80px !important; height: 80px !important; }
+
+        .no-print { max-width: 650px; margin: 0 auto 20px; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .no-print input { padding: 10px; margin: 5px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
+        .btn { padding: 12px 20px; cursor: pointer; border: none; border-radius: 5px; font-weight: bold; color: white; transition: 0.3s; margin-top: 5px; }
+        .btn-add { background: #28a745; }
+        .btn-print { background: var(--accent-color); width: 100%; font-size: 18px; }
+        .btn-drive { background: #4285F4; width: 100%; font-size: 16px; }
+
+        @media print {
+            .no-print { display: none; }
+            .voucher-container { border: 2px solid var(--primary-color); margin: 0; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print">
+    <h2 style="margin: 0 0 15px 0; text-align: center; color: var(--primary-color);">ডিজিটাল বিল এন্ট্রি</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+        <input type="text" id="custName" placeholder="কাস্টমারের নাম">
+        <input type="text" id="custAddress" placeholder="কাস্টমারের ঠিকানা">
+    </div>
+    <div style="display: flex; gap: 5px;">
+        <input type="date" id="inputDate" onchange="updateDateDisplay()" style="flex: 1;">
+    </div>
+    <div style="display: flex; gap: 5px;">
+        <input type="text" id="desc" placeholder="কাজের বিবরণ" style="flex: 2;">
+        <input type="number" id="qty" placeholder="পরিমাণ" value="1" style="flex: 0.5;">
+        <input type="number" id="price" placeholder="দর" style="flex: 0.5;">
+        <button class="btn btn-add" onclick="addRow()">যোগ করুন</button>
+    </div>
+    <input type="number" id="advInput" placeholder="অগ্রিম টাকা জমা" oninput="updateCalculations()" style="width: 200px;">
+    
+    <button class="btn btn-print" onclick="printAndSave()">প্রিন্ট করুন</button>
+    <button class="btn btn-drive" id="saveDriveBtn" onclick="uploadToDrive()">গুগল ড্রাইভে সেভ করুন</button>
+</div>
+
+<div class="voucher-container" id="voucher">
+    <div class="header">
+        <div class="brand-area">
+            <img src="Anower Computer Logo.png" alt="Logo" onerror="this.src='https://via.placeholder.com/50'">
+            <h1>আনোয়ার কম্পিউটার</h1>
+        </div>
+        <div class="contact-info">
+            📍 রতন প্লাজা, দোকান নং- ০৫, পুরাতন বাসষ্ট্যান্ড, মাইজদী কোর্ট, নোয়াখালী। <br>
+            📞 মোবাইল: <span>০১৬১০-২১৩১৩৮, ০১৮৩০-২১৩১৩৮</span>
+        </div>
+        <div class="proprietor">প্রোপাইটরঃ জিয়া উদ্দিন নাহিদ</div>
+    </div>
+
+    <div class="bill-meta">
+        <span>ভাউচার নং: <span id="billNo">১০০১</span></span>
+        <span>তারিখ: <span id="billDate"></span></span>
+    </div>
+
+    <div class="customer-details">
+        <div><strong>কাস্টমারের নাম:</strong> <span id="displayCustName">.........................................</span></div>
+        <div><strong>ঠিকানা:</strong> <span id="displayCustAddress">...................................................</span></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th width="10%">ক্র.নং</th>
+                <th width="45%">কাজের বিবরণ</th>
+                <th width="10%">পরিমাণ</th>
+                <th width="15%">দর</th>
+                <th width="20%">মোট</th>
+            </tr>
+        </thead>
+        <tbody id="billBody"></tbody>
+    </table>
+
+    <div class="calc-area">
+        <div><span>সর্বমোট বিল:</span> <span id="subTotal">০.০০</span></div>
+        <div><span>অগ্রিম জমা:</span> <span id="advancePaid">০.০০</span></div>
+        <div style="border-top: 2px solid #000; padding-top: 3px; color: var(--accent-color);">
+            <span>নিট বকেয়া:</span> <span id="dueAmount">০.০০</span>
+        </div>
+    </div>
+
+    <div class="in-words">কথায়: <span id="wordsArea">......................................................</span></div>
+
+    <div class="footer-sign">
+        <div class="sig-box">কাস্টমারের স্বাক্ষর</div>
+        <div id="qrcode"></div> 
+        <div class="sig-box">কর্তৃপক্ষের স্বাক্ষর</div>
+    </div>
+</div>
+
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbztGgT6QIqNgtkV8PGgZRqnfev2vQI0DtriyLya9JF3qTz6U9ylV4qoSAjKu3qzUuxg/exec";
+
+    let items = [];
+    let billSerial = localStorage.getItem('anowerBillNo') || 1001;
+    document.getElementById('billNo').innerText = billSerial;
+
+    function updateDateDisplay() {
+        const inputVal = document.getElementById('inputDate').value;
+        if (!inputVal) return;
+        document.getElementById('billDate').innerText = new Date(inputVal).toLocaleDateString('bn-BD');
+        updateCalculations();
+    }
+
+    function addRow() {
+        const desc = document.getElementById('desc').value;
+        const qty = parseFloat(document.getElementById('qty').value) || 0;
+        const price = parseFloat(document.getElementById('price').value) || 0;
+        if(!desc || qty <= 0) return alert("সঠিক তথ্য দিন");
+
+        document.getElementById('displayCustName').innerText = document.getElementById('custName').value || "Cash Customer";
+        document.getElementById('displayCustAddress').innerText = document.getElementById('custAddress').value || "No Address";
+        
+        items.push({ desc, qty, price, total: qty * price });
+        renderTable();
+        document.getElementById('desc').value = "";
+        document.getElementById('price').value = "";
+    }
+
+    function renderTable() {
+        const body = document.getElementById('billBody');
+        body.innerHTML = "";
+        let total = 0;
+        items.forEach((item, i) => {
+            total += item.total;
+            body.innerHTML += `<tr><td>${(i+1).toLocaleString('bn-BD')}</td><td class="text-left">${item.desc}</td><td>${item.qty}</td><td>${item.price}</td><td>${item.total.toFixed(2)}</td></tr>`;
+        });
+        document.getElementById('subTotal').innerText = total.toFixed(2);
+        updateCalculations();
+    }
+
+    function updateCalculations() {
+        const total = parseFloat(document.getElementById('subTotal').innerText) || 0;
+        const adv = parseFloat(document.getElementById('advInput').value) || 0;
+        const due = total - adv;
+        document.getElementById('advancePaid').innerText = adv.toFixed(2);
+        document.getElementById('dueAmount').innerText = due.toFixed(2);
+        
+        const qrData = `ANOWER COMPUTER\nINV: ${billSerial}\nTOTAL: ${total.toFixed(2)} TK\nDUE: ${due.toFixed(2)} TK`;
+        const qrContainer = document.getElementById("qrcode");
+        qrContainer.innerHTML = "";
+        new QRCode(qrContainer, { text: qrData, width: 80, height: 80 });
+    }
+
+    async function uploadToDrive() {
+        if(items.length === 0) return alert("বিলের তালিকা খালি!");
+        const btn = document.getElementById('saveDriveBtn');
+        btn.innerText = "সেভ হচ্ছে...";
+        btn.disabled = true;
+
+        const element = document.getElementById('voucher');
+        const fileName = `Anower_Bill_${billSerial}.pdf`;
+
+        try {
+            const opt = { margin: 0.2, filename: fileName, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4' } };
+            const pdfBase64 = await html2pdf().set(opt).from(element).outputPdf('base64');
+
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ base64: pdfBase64, fileName: fileName })
+            });
+            alert("সফলভাবে ড্রাইভে পাঠানো হয়েছে!");
+        } catch (e) {
+            alert("ত্রুটি: " + e.message);
+        } finally {
+            btn.innerText = "গুগল ড্রাইভে সেভ করুন";
+            btn.disabled = false;
+        }
+    }
+
+    function printAndSave() {
+        window.print();
+        billSerial++;
+        localStorage.setItem('anowerBillNo', billSerial);
+        location.reload();
+    }
+</script>
+</body>
+</html>
